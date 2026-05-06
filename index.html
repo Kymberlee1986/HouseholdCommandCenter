@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Household Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:#1C1F26;--paper:#F7F3EE;--warm:#EDE7DC;--rust:#B85C38;--rust-light:#E8896A;
+  --rust-pale:#F5DDD5;--moss:#4A6741;--moss-pale:#DDE8DB;--gold:#C4962A;--gold-pale:#F5EDD5;
+  --plum:#6B4E71;--plum-pale:#EAE0ED;--sky:#3A6A8A;--sky-pale:#D8E8F0;--slate:#3D4654;
+  --muted:#8A8F9A;--border:#E2D9CE;--teal:#2A7A7A;--teal-pale:#D5ECEC;--pink:#A03060;--pink-pale:#EDD5E2;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'Outfit',sans-serif;background:var(--paper);color:var(--ink);line-height:1.6;font-size:15px;}
+
+/* EDIT MODE */
+.edit-toggle-btn{position:fixed;bottom:1.2rem;left:1.2rem;z-index:999;background:var(--ink);color:white;border:none;border-radius:50px;padding:.55rem 1.2rem;font-size:.78rem;font-weight:600;font-family:'Outfit',sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25);transition:all .2s;display:flex;align-items:center;gap:.5rem;}
+.edit-toggle-btn:hover{background:var(--slate);transform:translateY(-2px);}
+.edit-toggle-btn.active{background:var(--moss);}
+.edit-banner{display:none;position:fixed;bottom:1.2rem;right:1.2rem;z-index:999;background:var(--rust);color:white;border-radius:50px;padding:.55rem 1.2rem;font-size:.78rem;font-weight:600;box-shadow:0 4px 20px rgba(184,92,56,.4);align-items:center;gap:.5rem;}
+body.edit-mode [contenteditable]{outline:2px dashed var(--rust-light);outline-offset:2px;border-radius:3px;cursor:text;min-width:20px;min-height:1em;}
+body.edit-mode [contenteditable]:focus{outline:2px solid var(--rust);background:rgba(184,92,56,.05);}
+
+/* HERO */
+.hero{background:var(--ink);color:var(--paper);padding:3rem 2rem 2.5rem;position:relative;overflow:hidden;}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 80% at 80% 50%,rgba(184,92,56,.18) 0%,transparent 70%),radial-gradient(ellipse 50% 60% at 10% 80%,rgba(74,103,65,.15) 0%,transparent 70%);pointer-events:none;}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;}
+.hero-inner{position:relative;z-index:1;max-width:960px;margin:0 auto;display:grid;grid-template-columns:1fr auto;gap:2rem;align-items:end;}
+.hero-eyebrow{font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--rust-light);margin-bottom:.7rem;}
+.hero h1{font-family:'Cormorant Garamond',serif;font-size:clamp(2.2rem,6vw,3.8rem);font-weight:700;line-height:1.05;margin-bottom:.8rem;}
+.hero h1 em{color:var(--rust-light);font-style:italic;}
+.hero-sub{font-size:.88rem;color:#9AA0AD;font-weight:300;max-width:440px;line-height:1.7;}
+.hero-stats{display:flex;flex-direction:column;gap:.7rem;align-items:flex-end;}
+.stat-pill{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:.5rem .9rem;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:#9AA0AD;white-space:nowrap;}
+.stat-pill span{color:var(--rust-light);font-weight:500;}
+@media(max-width:600px){.hero-inner{grid-template-columns:1fr;}.hero-stats{flex-direction:row;flex-wrap:wrap;}}
+
+.affirm-bar{background:var(--rust);color:white;text-align:center;padding:.75rem 1.5rem;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.05rem;}
+
+/* NAV */
+.sticky-nav{background:rgba(247,243,238,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;padding:.6rem 1.5rem;}
+.nav-inner{max-width:960px;margin:0 auto;display:flex;gap:.4rem;overflow-x:auto;scrollbar-width:none;}
+.nav-inner::-webkit-scrollbar{display:none;}
+.nav-btn{flex-shrink:0;padding:.35rem .9rem;border:1px solid var(--border);border-radius:30px;background:transparent;font-family:'Outfit',sans-serif;font-size:.78rem;font-weight:500;color:var(--slate);cursor:pointer;transition:all .2s;white-space:nowrap;}
+.nav-btn:hover,.nav-btn.active{background:var(--rust);color:white;border-color:var(--rust);}
+
+.main{max-width:960px;margin:0 auto;padding:2rem 1.2rem 6rem;}
+
+/* SECTIONS */
+.section{margin-bottom:3.5rem;}
+.section-head{display:flex;align-items:baseline;gap:.8rem;margin-bottom:1.4rem;padding-bottom:.8rem;border-bottom:2px solid var(--ink);}
+.section-num{font-family:'Cormorant Garamond',serif;font-size:3rem;font-weight:700;line-height:1;color:var(--border);letter-spacing:-.02em;}
+.section-title{font-family:'Cormorant Garamond',serif;font-size:1.8rem;font-weight:700;line-height:1.1;color:var(--ink);}
+.section-subtitle{font-size:.82rem;color:var(--muted);margin-top:.1rem;}
+
+/* ADHD BANNER */
+.adhd-banner{background:var(--plum-pale);border-left:4px solid var(--plum);border-radius:0 12px 12px 0;padding:1.1rem 1.3rem;margin-bottom:2rem;display:flex;gap:.8rem;align-items:flex-start;}
+.adhd-banner .icon{font-size:1.4rem;flex-shrink:0;}
+.adhd-banner strong{color:var(--plum);font-size:.88rem;display:block;margin-bottom:.2rem;}
+.adhd-banner p{font-size:.82rem;color:#4a3a52;line-height:1.65;}
+
+/* SCHEDULE BLOCKS */
+.day-label{font-family:'JetBrains Mono',monospace;font-size:.68rem;text-transform:uppercase;letter-spacing:.18em;color:var(--rust);margin-bottom:.7rem;margin-top:1.5rem;}
+.day-label:first-of-type{margin-top:0;}
+.schedule{display:flex;flex-direction:column;gap:3px;}
+.block{display:grid;grid-template-columns:72px 4px 1fr;gap:0 .8rem;align-items:stretch;border-radius:10px;overflow:hidden;transition:all .18s;}
+.block:hover{transform:translateX(3px);}
+.block:hover .block-bar{opacity:1;}
+.block-time{font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:500;padding:.7rem .4rem .7rem .8rem;color:var(--muted);display:flex;flex-direction:column;justify-content:center;text-align:right;line-height:1.3;}
+.block-bar{width:4px;border-radius:2px;opacity:.6;transition:opacity .18s;align-self:stretch;}
+.block-body{padding:.7rem .8rem .7rem 0;display:flex;flex-direction:column;justify-content:center;}
+.block-name{font-size:.88rem;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:.4rem;margin-bottom:.15rem;}
+.block-detail{font-size:.77rem;color:var(--muted);line-height:1.55;}
+.block-chips{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem;}
+.chip{font-size:.62rem;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.07em;padding:.12rem .45rem;border-radius:20px;border:1px solid currentColor;opacity:.65;}
+.block-divider{height:1px;background:var(--border);margin:.4rem 0;}
+.c-rust .block-bar{background:var(--rust);}.c-rust .block-time{color:var(--rust);}.c-rust:hover{background:var(--rust-pale);}
+.c-moss .block-bar{background:var(--moss);}.c-moss .block-time{color:var(--moss);}.c-moss:hover{background:var(--moss-pale);}
+.c-gold .block-bar{background:var(--gold);}.c-gold .block-time{color:var(--gold);}.c-gold:hover{background:var(--gold-pale);}
+.c-plum .block-bar{background:var(--plum);}.c-plum .block-time{color:var(--plum);}.c-plum:hover{background:var(--plum-pale);}
+.c-sky .block-bar{background:var(--sky);}.c-sky .block-time{color:var(--sky);}.c-sky:hover{background:var(--sky-pale);}
+.c-slate .block-bar{background:var(--slate);}.c-slate .block-time{color:var(--slate);}.c-slate:hover{background:#e8eaed;}
+.c-teal .block-bar{background:var(--teal);}.c-teal .block-time{color:var(--teal);}.c-teal:hover{background:var(--teal-pale);}
+
+/* TABS */
+.tab-btns{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.2rem;}
+.tab-btn{padding:.4rem 1rem;border:1.5px solid var(--border);border-radius:8px;background:white;font-family:'Outfit',sans-serif;font-size:.8rem;font-weight:500;color:var(--slate);cursor:pointer;transition:all .18s;}
+.tab-btn.on{background:var(--ink);color:white;border-color:var(--ink);}
+.tab-pane{display:none;}.tab-pane.on{display:block;}
+
+/* CARDS */
+.cards{display:grid;gap:1rem;}
+.cards.cols2{grid-template-columns:repeat(2,1fr);}
+.cards.cols3{grid-template-columns:repeat(3,1fr);}
+@media(max-width:640px){.cards.cols2,.cards.cols3{grid-template-columns:1fr;}}
+@media(min-width:641px) and (max-width:800px){.cards.cols3{grid-template-columns:repeat(2,1fr);}}
+.card{background:white;border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.card-head{padding:.8rem 1.1rem;font-size:.75rem;font-weight:600;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.1em;color:white;}
+.card-head.rust{background:var(--rust);}.card-head.moss{background:var(--moss);}.card-head.gold{background:var(--gold);}
+.card-head.plum{background:var(--plum);}.card-head.sky{background:var(--sky);}.card-head.slate{background:var(--slate);}
+.card-head.ink{background:var(--ink);}.card-head.teal{background:var(--teal);}
+.card-body{padding:1rem 1.1rem;}
+.card-body ul{list-style:none;}
+.card-body ul li{padding:.32rem 0;border-bottom:1px solid #f2ede8;font-size:.81rem;color:var(--ink);display:flex;gap:.5rem;align-items:flex-start;line-height:1.5;}
+.card-body ul li:last-child{border-bottom:none;}
+.li-icon{flex-shrink:0;font-size:.8rem;margin-top:.1rem;}
+.card-note{padding:.6rem 1.1rem;font-size:.75rem;font-style:italic;background:var(--warm);color:var(--rust);border-top:1px solid var(--border);}
+
+/* WEEK GRID */
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:.5rem;}
+@media(max-width:700px){.week-grid{grid-template-columns:repeat(4,1fr);}}
+.day-tile{background:white;border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.day-tile-head{background:var(--ink);color:var(--paper);text-align:center;font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;padding:.5rem .3rem;}
+.day-tile-body{padding:.6rem .5rem;}
+.day-entry{font-size:.72rem;padding:.25rem .3rem;border-radius:4px;margin-bottom:.2rem;line-height:1.4;}
+.day-entry.rust{background:var(--rust-pale);color:var(--rust);}
+.day-entry.moss{background:var(--moss-pale);color:var(--moss);}
+.day-entry.gold{background:var(--gold-pale);color:var(--gold);}
+.day-entry.plum{background:var(--plum-pale);color:var(--plum);}
+.day-entry.sky{background:var(--sky-pale);color:var(--sky);}
+
+/* ZONE GRID */
+.zone-grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;}
+@media(max-width:520px){.zone-grid{grid-template-columns:1fr;}}
+.zone{background:white;border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;}
+.zone h4{font-size:.78rem;font-weight:600;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.6rem;padding-bottom:.4rem;border-bottom:1px solid var(--border);}
+.zone h4.rust{color:var(--rust);}.zone h4.moss{color:var(--moss);}.zone h4.gold{color:var(--gold);}.zone h4.plum{color:var(--plum);}
+.zone ul{list-style:none;}
+.zone ul li{font-size:.79rem;padding:.22rem 0;border-bottom:1px dotted #ede8e2;display:flex;gap:.4rem;align-items:center;}
+.zone ul li:last-child{border-bottom:none;}
+.zone ul li::before{content:'□';color:var(--muted);font-size:.7rem;flex-shrink:0;}
+
+/* WORKOUT */
+.workout-week{display:grid;grid-template-columns:repeat(7,1fr);gap:.4rem;}
+@media(max-width:700px){.workout-week{grid-template-columns:repeat(4,1fr);}}
+.wday{border-radius:10px;overflow:hidden;border:1px solid var(--border);}
+.wday-head{font-family:'JetBrains Mono',monospace;font-size:.62rem;text-transform:uppercase;letter-spacing:.1em;text-align:center;padding:.4rem;color:white;}
+.wday-body{background:white;padding:.6rem .5rem;font-size:.72rem;color:var(--ink);line-height:1.5;text-align:center;}
+.wday-body .dur{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);display:block;margin-top:.2rem;}
+
+/* SLEEP */
+.sleep-phases{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1rem;}
+@media(max-width:520px){.sleep-phases{grid-template-columns:1fr;}}
+.sleep-phase{background:var(--ink);color:var(--paper);border-radius:14px;padding:1.2rem;}
+.sp-label{font-family:'JetBrains Mono',monospace;font-size:.62rem;text-transform:uppercase;letter-spacing:.15em;color:var(--rust-light);margin-bottom:.4rem;}
+.sp-title{font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-weight:600;color:var(--paper);margin-bottom:.5rem;}
+.sp-detail{font-size:.78rem;opacity:.75;line-height:1.6;}
+.sleep-rules{background:white;border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem;}
+.sleep-rules h4{font-size:.8rem;font-weight:600;margin-bottom:.7rem;color:var(--slate);}
+.sleep-rules ul{list-style:none;}
+.sleep-rules ul li{font-size:.8rem;padding:.3rem 0;border-bottom:1px solid #f2ede8;display:flex;gap:.5rem;align-items:flex-start;line-height:1.5;}
+.sleep-rules ul li:last-child{border-bottom:none;}
+.sleep-rules ul li::before{content:'✦';color:var(--plum);font-size:.6rem;margin-top:.25rem;}
+
+/* MEAL */
+.meal-section{background:white;border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:1rem;}
+.meal-head{padding:.75rem 1.1rem;display:flex;align-items:center;gap:.6rem;border-bottom:1px solid var(--border);}
+.meal-label{font-family:'JetBrains Mono',monospace;font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;color:white;padding:.15rem .55rem;border-radius:20px;}
+.meal-label.rust{background:var(--rust);}.meal-label.moss{background:var(--moss);}.meal-label.gold{background:var(--gold);}
+.meal-label.plum{background:var(--plum);}.meal-label.sky{background:var(--sky);}.meal-label.teal{background:var(--teal);}
+.meal-label.slate{background:var(--slate);}.meal-label.pink{background:var(--pink);}
+.meal-head h4{font-size:.88rem;font-weight:600;color:var(--ink);}
+.meal-head .note{font-size:.75rem;color:var(--muted);margin-left:auto;}
+.meal-row{display:grid;grid-template-columns:130px 1fr;align-items:start;padding:.65rem 1.1rem;gap:1rem;border-bottom:1px solid #f2ede8;}
+.meal-row:last-child{border-bottom:none;}
+.meal-day{font-size:.75rem;font-weight:600;color:var(--muted);}
+.meal-content{font-size:.81rem;color:var(--ink);line-height:1.5;}
+.meal-tip{font-size:.73rem;color:var(--rust);font-style:italic;margin-top:.1rem;}
+
+/* CAREGIVER */
+.care-timeline{display:flex;flex-direction:column;gap:2px;}
+.care-block{display:grid;grid-template-columns:80px 8px 1fr;gap:0 .6rem;align-items:center;}
+.care-time{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted);text-align:right;}
+.care-dot{width:8px;height:8px;border-radius:50%;background:var(--rust);align-self:center;justify-self:center;position:relative;}
+.care-dot::after{content:'';position:absolute;top:8px;left:50%;transform:translateX(-50%);width:1px;height:20px;background:var(--border);}
+.care-block:last-child .care-dot::after{display:none;}
+.care-text{padding:.5rem 0 .5rem .2rem;font-size:.81rem;color:var(--ink);line-height:1.5;}
+.care-text strong{display:block;font-weight:600;font-size:.83rem;}
+
+/* TIPS */
+.tips{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;}
+@media(max-width:520px){.tips{grid-template-columns:1fr;}}
+.tip{border-radius:12px;padding:1.1rem;border-left:4px solid;}
+.tip.rust{background:var(--rust-pale);border-color:var(--rust);}
+.tip.moss{background:var(--moss-pale);border-color:var(--moss);}
+.tip.gold{background:var(--gold-pale);border-color:var(--gold);}
+.tip.plum{background:var(--plum-pale);border-color:var(--plum);}
+.tip h4{font-size:.83rem;font-weight:600;margin-bottom:.4rem;}
+.tip.rust h4{color:var(--rust);}.tip.moss h4{color:var(--moss);}.tip.gold h4{color:var(--gold);}.tip.plum h4{color:var(--plum);}
+.tip p{font-size:.79rem;line-height:1.65;}
+
+/* PHONE CALLS */
+.call-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;}
+@media(max-width:520px){.call-grid{grid-template-columns:1fr;}}
+.call-card{background:white;border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.call-card-head{padding:.85rem 1.1rem;display:flex;align-items:center;gap:.7rem;}
+.call-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;}
+.call-name{font-weight:700;font-size:.95rem;color:var(--ink);}
+.call-freq{font-size:.72rem;color:var(--muted);}
+.call-body{padding:.8rem 1.1rem;border-top:1px solid var(--border);}
+.call-days{display:flex;gap:.3rem;margin-bottom:.6rem;flex-wrap:wrap;}
+.call-day-chip{font-size:.65rem;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.08em;padding:.15rem .45rem;border-radius:20px;}
+.call-note{font-size:.78rem;color:var(--muted);line-height:1.55;}
+.call-when{font-size:.75rem;font-weight:600;margin-bottom:.3rem;}
+
+/* CALENDAR */
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.8rem;}
+.cal-nav{display:flex;align-items:center;gap:.8rem;}
+.cal-nav button{background:white;border:1px solid var(--border);border-radius:8px;padding:.35rem .7rem;cursor:pointer;font-size:.85rem;color:var(--slate);transition:all .15s;}
+.cal-nav button:hover{background:var(--ink);color:white;border-color:var(--ink);}
+.cal-month-label{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:700;color:var(--ink);}
+.cal-legend{display:flex;gap:.5rem;flex-wrap:wrap;}
+.cal-legend span{font-size:.72rem;padding:.2rem .5rem;border-radius:4px;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;background:var(--border);border-radius:12px;overflow:hidden;}
+.cal-dow{background:var(--ink);color:var(--paper);font-family:'JetBrains Mono',monospace;font-size:.62rem;text-transform:uppercase;letter-spacing:.1em;padding:.5rem;text-align:center;}
+.cal-day{background:white;min-height:80px;padding:.4rem .5rem;cursor:pointer;transition:background .15s;}
+.cal-day:hover{background:var(--rust-pale);}
+.cal-day.empty{background:#f5f0ea;cursor:default;}
+.cal-day.today{background:var(--gold-pale);}
+.cal-date{font-size:.78rem;font-weight:600;color:var(--slate);width:22px;height:22px;display:flex;align-items:center;justify-content:center;margin-bottom:.2rem;}
+.cal-day.today .cal-date{background:var(--gold);color:white;border-radius:50%;}
+.cal-event{font-size:.62rem;border-radius:3px;padding:.1rem .3rem;margin-bottom:1px;line-height:1.3;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cal-event.cat-appt{background:var(--rust-pale);color:var(--rust);}
+.cal-event.cat-play{background:var(--moss-pale);color:var(--moss);}
+.cal-event.cat-event{background:var(--plum-pale);color:var(--plum);}
+.cal-event.cat-other{background:var(--sky-pale);color:var(--sky);}
+.cal-more{font-size:.6rem;color:var(--muted);}
+.event-list{margin-top:1.5rem;}
+.event-list h4{font-size:.78rem;font-weight:600;color:var(--muted);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.7rem;}
+.event-item{display:flex;align-items:center;gap:.7rem;padding:.6rem .8rem;background:white;border:1px solid var(--border);border-radius:10px;margin-bottom:.4rem;cursor:pointer;transition:all .15s;}
+.event-item:hover{border-color:var(--rust);}
+.event-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.event-dot.cat-appt{background:var(--rust);}.event-dot.cat-play{background:var(--moss);}
+.event-dot.cat-event{background:var(--plum);}.event-dot.cat-other{background:var(--sky);}
+.event-info{flex:1;min-width:0;}
+.event-title-text{font-size:.83rem;font-weight:600;color:var(--ink);}
+.event-meta{font-size:.72rem;color:var(--muted);}
+.event-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:.2rem;border-radius:4px;transition:color .15s;}
+.event-del:hover{color:#c44;}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(28,31,38,.6);z-index:500;align-items:center;justify-content:center;padding:1rem;}
+.modal-overlay.open{display:flex;}
+.modal{background:white;border-radius:18px;padding:1.8rem;width:90%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+.modal h3{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:700;margin-bottom:1.2rem;color:var(--ink);}
+.modal label{display:block;font-size:.78rem;font-weight:600;color:var(--slate);margin-bottom:.3rem;margin-top:.8rem;}
+.modal input,.modal select,.modal textarea{width:100%;padding:.5rem .75rem;border:1.5px solid var(--border);border-radius:8px;font-family:'Outfit',sans-serif;font-size:.85rem;color:var(--ink);transition:border-color .15s;}
+.modal input:focus,.modal select:focus,.modal textarea:focus{outline:none;border-color:var(--rust);}
+.modal textarea{resize:vertical;min-height:60px;}
+.modal-btns{display:flex;gap:.6rem;margin-top:1.2rem;flex-wrap:wrap;}
+.btn{padding:.55rem 1.2rem;border:none;border-radius:8px;font-family:'Outfit',sans-serif;font-size:.83rem;font-weight:600;cursor:pointer;transition:all .18s;}
+.btn-primary{background:var(--rust);color:white;}.btn-primary:hover{background:var(--rust-light);}
+.btn-ghost{background:transparent;border:1.5px solid var(--border);color:var(--slate);}.btn-ghost:hover{border-color:var(--slate);}
+.btn-danger{background:transparent;border:1.5px solid #ddd;color:#c44;margin-left:auto;}.btn-danger:hover{background:#fee;border-color:#c44;}
+
+/* READING */
+.reading-controls{display:flex;gap:.6rem;margin-bottom:1.2rem;flex-wrap:wrap;align-items:center;}
+.reading-controls input{flex:1;min-width:160px;padding:.5rem .75rem;border:1.5px solid var(--border);border-radius:8px;font-family:'Outfit',sans-serif;font-size:.85rem;}
+.reading-controls input:focus{outline:none;border-color:var(--rust);}
+.reading-controls select{padding:.5rem .75rem;border:1.5px solid var(--border);border-radius:8px;font-family:'Outfit',sans-serif;font-size:.85rem;background:white;cursor:pointer;}
+.reading-tabs{display:flex;gap:.4rem;margin-bottom:1rem;flex-wrap:wrap;}
+.rtab{padding:.35rem .9rem;border:1.5px solid var(--border);border-radius:20px;background:white;font-family:'Outfit',sans-serif;font-size:.78rem;font-weight:500;color:var(--slate);cursor:pointer;transition:all .18s;}
+.rtab.on{background:var(--ink);color:white;border-color:var(--ink);}
+.reading-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem;}
+@media(max-width:520px){.reading-grid{grid-template-columns:1fr;}}
+.reading-item{background:white;border:1px solid var(--border);border-radius:12px;padding:.9rem 1rem;display:flex;gap:.8rem;align-items:flex-start;transition:all .15s;}
+.reading-item:hover{border-color:var(--teal);}
+.reading-type-icon{font-size:1.3rem;flex-shrink:0;}
+.reading-info{flex:1;min-width:0;}
+.reading-title-text{font-size:.85rem;font-weight:600;color:var(--ink);margin-bottom:.1rem;}
+.reading-author{font-size:.75rem;color:var(--muted);}
+.reading-status{display:inline-block;font-size:.62rem;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.07em;padding:.12rem .4rem;border-radius:20px;margin-top:.3rem;}
+.status-want{background:var(--sky-pale);color:var(--sky);}
+.status-current{background:var(--rust-pale);color:var(--rust);}
+.status-done{background:var(--moss-pale);color:var(--moss);}
+.reading-actions{display:flex;flex-direction:column;gap:.3rem;}
+.reading-cycle,.reading-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.9rem;padding:.1rem;transition:color .15s;}
+.reading-cycle:hover{color:var(--moss);}.reading-del:hover{color:#c44;}
+.reading-empty{text-align:center;padding:2.5rem;color:var(--muted);font-size:.85rem;grid-column:1/-1;}
+
+footer{background:var(--ink);color:#6A707D;text-align:center;padding:2rem;font-size:.78rem;line-height:1.8;}
+footer strong{color:var(--rust-light);}
+</style>
+</head>
+<body>
+
+<button class="edit-toggle-btn" id="editToggle" onclick="toggleEdit()">✏️ Edit Mode: Off</button>
+<div class="edit-banner" id="editBanner">✏️ Click any text to edit — saves automatically</div>
+
+<div class="hero">
+  <div class="hero-bg"></div><div class="hero-grid"></div>
+  <div class="hero-inner">
+    <div>
+      <p class="hero-eyebrow">3-Month Caregiver Edition · ADHD-Friendly</p>
+      <h1>Your Household<br><em>Command Center</em></h1>
+      <p class="hero-sub">One working mom. One recovering husband. One toddler. One dog. A three-bedroom townhome. And you — holding it all together.</p>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-pill">Work: <span>8:30–5:00</span></div>
+      <div class="stat-pill">Daycare dropoff: <span>~18 min</span></div>
+      <div class="stat-pill">Daycare to work: <span>~22 min</span></div>
+      <div class="stat-pill">Work to daycare pickup: <span>~40 min</span></div>
+      <div class="stat-pill">Bedtime: <span>9:00 PM</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="affirm-bar">✦ You are not failing. You are doing the work of five people. One block at a time. ✦</div>
+
+<nav class="sticky-nav">
+  <div class="nav-inner">
+    <button class="nav-btn active" onclick="navTo('schedule',this)">📅 Schedule</button>
+    <button class="nav-btn" onclick="navTo('calls',this)">📞 Calls</button>
+    <button class="nav-btn" onclick="navTo('cleaning',this)">🧹 Cleaning</button>
+    <button class="nav-btn" onclick="navTo('workout',this)">💪 Workouts</button>
+    <button class="nav-btn" onclick="navTo('meals',this)">🍽️ 12-Wk Meals</button>
+    <button class="nav-btn" onclick="navTo('sleep',this)">🌙 Sleep Training</button>
+    <button class="nav-btn" onclick="navTo('caregiver',this)">💊 Caregiver</button>
+    <button class="nav-btn" onclick="navTo('calendar',this)">🗓️ Calendar</button>
+    <button class="nav-btn" onclick="navTo('reading',this)">📚 Reading List</button>
+    <button class="nav-btn" onclick="navTo('tips',this)">🧠 ADHD Tips</button>
+  </div>
+</nav>
+
+<div class="main">
+
+<!-- 01 SCHEDULE -->
+<section class="section" id="schedule">
+  <div class="section-head"><div class="section-num">01</div><div><div class="section-title">Daily Schedule</div><div class="section-subtitle">Weekday vs. Weekend — every hour mapped</div></div></div>
+  <div class="adhd-banner"><span class="icon">🧠</span><div><strong>ADHD Protocol: When avoidance hits — do ONE thing only.</strong><p>Just start the first step. Movement creates momentum. "Good enough" runs this house.</p></div></div>
+  <div class="tab-btns">
+    <button class="tab-btn on" onclick="switchTab('sched','wd',this)">Weekday (Mon–Fri)</button>
+    <button class="tab-btn" onclick="switchTab('sched','we',this)">Weekend (Sat–Sun)</button>
+  </div>
+  <div class="tab-pane on" id="sched-wd">
+    <div class="schedule">
+      <div class="day-label">🌅 MORNING</div>
+      <div class="block c-plum"><div class="block-time">5:30 AM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">⏰ Wake Up — Your Time First</div><div class="block-detail" contenteditable="false">Before anything: coffee, sit quietly, breathe. No phone. 15 minutes of peace before the house wakes. Protect this fiercely.</div><div class="block-chips"><span class="chip">personal</span><span class="chip">protected</span></div></div></div>
+      <div class="block c-rust"><div class="block-time">5:45 AM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🚿 Shower + Full Get-Ready Hour</div><div class="block-detail" contenteditable="false">Shower, skincare, hair, outfit. Full 60 minutes — no cutting corners. Clothes laid out the night before so zero decisions needed.</div><div class="block-chips"><span class="chip">self-care</span><span class="chip">60 min</span></div></div></div>
+      <div class="block c-moss"><div class="block-time">6:45 AM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🐕 Dog Out + Launch Laundry</div><div class="block-detail" contenteditable="false">Let dog into fenced yard. While out: throw in a laundry load (2 min), refill dog food/water, start dishwasher if full.</div><div class="block-chips"><span class="chip">dog</span><span class="chip">laundry</span></div></div></div>
+      <div class="block c-rust"><div class="block-time">7:00 AM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">👶 Toddler Wake + Dress + Husband Breakfast</div><div class="block-detail" contenteditable="false">Wake toddler, change, get dressed (outfit set out night before). Quick morning snuggle. Bring husband his prepped breakfast from fridge.</div><div class="block-chips"><span class="chip">toddler</span><span class="chip">husband</span></div></div></div>
+      <div class="block c-moss"><div class="block-time">7:15 AM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🍳 Breakfast + Table Wipe</div><div class="block-detail" contenteditable="false">Quick no-cook: yogurt + fruit, cereal, toast, or overnight oats (prepped Sunday). Eat together. Wipe table and counter after — 2 minutes.</div><div class="block-chips"><span class="chip">toddler</span><span class="chip">meal</span></div></div></div>
+      <div class="block c-gold"><div class="block-time">7:35 AM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🎒 Pack Up + Check Husband Before Leaving</div><div class="block-detail" contenteditable="false">Daycare bag was packed night before. Shoes on, load car. Quick husband check: water full, phone charged, remote nearby, meds done, curtains open.</div><div class="block-chips"><span class="chip">caregiver</span><span class="chip">must</span></div></div></div>
+      <div class="block c-teal"><div class="block-time">7:50 AM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">📞 Drive to Daycare — Call Mom or Sister</div><div class="block-detail" contenteditable="false">18-min drive. Call Mom (Mon/Tue/Thu/Sat) or Sister (Mon–Fri) depending on day. This commute is your primary call window — casual and chatty. Toddler dropoff: same phrase every day for sleep training consistency.</div><div class="block-chips"><span class="chip">call time</span><span class="chip">18 min</span></div></div></div>
+      <div class="block c-teal"><div class="block-time">8:08 AM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">📞 Drive to Work — Continue Call or Start New</div><div class="block-detail" contenteditable="false">~22 min. Finish a call or start a new one. Sister (5 days/week) gets priority here if not reached earlier. Arrive at work by 8:30.</div><div class="block-chips"><span class="chip">~22 min</span><span class="chip">arrive 8:30</span></div></div></div>
+      <div class="block-divider"></div>
+      <div class="day-label">💼 WORK</div>
+      <div class="block c-slate"><div class="block-time">8:30–5:00</div><div class="block-bar"></div><div class="block-body"><div class="block-name">💼 Work Hours</div><div class="block-detail" contenteditable="false">Protect your focus. Use lunch break to text-check on husband and decompress — don't scroll, don't stress-plan. Leave at 5:00 sharp. Your pickup window doesn't flex.</div><div class="block-chips"><span class="chip">work</span><span class="chip">lunch = reset</span></div></div></div>
+      <div class="block-divider"></div>
+      <div class="day-label">🌇 EVENING</div>
+      <div class="block c-teal"><div class="block-time">5:00 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">📞 Drive to Pickup — Best Friend (Wed) / Mom or Sister (Other Days)</div><div class="block-detail" contenteditable="false">~40 min drive — your longest call window of the day. Wednesday: dedicated slot for your best friend every week. Other days: Mom or Sister. This is your decompression ride.</div><div class="block-chips"><span class="chip">40 min</span><span class="chip">best friend Wednesdays</span></div></div></div>
+      <div class="block c-gold"><div class="block-time">5:40 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">👶 Toddler Pickup</div><div class="block-detail" contenteditable="false">Pick up toddler, check daycare notes, brief re-connection on the ride home ("Tell me one thing you did today!").</div><div class="block-chips"><span class="chip">toddler</span></div></div></div>
+      <div class="block c-gold"><div class="block-time">6:00 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🏠 Arrive Home</div><div class="block-detail" contenteditable="false">Drop bags at door. Toddler gets 10-min free play. Check husband: meds, water refill, quick comfort check. Move laundry to dryer. One-basket visual tidy.</div><div class="block-chips"><span class="chip">caregiver check</span><span class="chip">laundry</span></div></div></div>
+      <div class="block c-rust"><div class="block-time">6:15 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🍽️ Dinner (Mon/Wed/Fri = Cook · Tue/Thu/Sat/Sun = Easy)</div><div class="block-detail" contenteditable="false">Cook nights: 30-min max — sheet pan, slow cooker (started in AM), or one-pot. Toddler stirs or sets napkins. Easy nights: rotisserie chicken, leftovers, frozen, or sandwiches. Zero guilt.</div><div class="block-chips"><span class="chip">dinner</span><span class="chip">toddler involved</span></div></div></div>
+      <div class="block c-rust"><div class="block-time">6:50 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🧹 Dinner Cleanup — 10 Minutes Max</div><div class="block-detail" contenteditable="false">Toddler wipes own placemat. You: load dishwasher, wipe stove + counters, run dishwasher. Non-negotiable rule: never go to bed with dishes in the sink.</div><div class="block-chips"><span class="chip">house</span><span class="chip">timer: 10 min</span></div></div></div>
+      <div class="block c-moss"><div class="block-time">7:00 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">💪 Workout — Toddler Included (20–30 min)</div><div class="block-detail" contenteditable="false">See Workout section for daily plan. Toddler is your workout partner — piggyback squats, dance cardio, animal walks. Playlist on, living room floor. This is also their pre-bath active play.</div><div class="block-chips"><span class="chip">exercise</span><span class="chip">toddler</span><span class="chip">20–30 min</span></div></div></div>
+      <div class="block c-plum"><div class="block-time">7:30 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🛁 Toddler Bath + Wind-Down</div><div class="block-detail" contenteditable="false">Warm bath, same routine every night. Lavender soap signals sleep. Bath songs or quiet talk only — no stimulating play. After: lotion, jammies, brush teeth. Sleep runway begins here.</div><div class="block-chips"><span class="chip">toddler</span><span class="chip">sleep training</span></div></div></div>
+      <div class="block c-plum"><div class="block-time">7:55 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">📖 Toddler Bedtime — Chair Method</div><div class="block-detail" contenteditable="false">1–2 short books, song, into crib/bed. Chair position per current phase (see Sleep Training section). Lights out by 8:15. The method only works if this routine never wavers — not once.</div><div class="block-chips"><span class="chip">sleep training</span><span class="chip">lights out 8:15</span></div></div></div>
+      <div class="block c-sky"><div class="block-time">8:15 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🛁 Husband's Evening Care</div><div class="block-detail" contenteditable="false">Assist with sponge bath or bed bath, fresh sleep clothes, evening meds, water refill, device charging, pillow positioning. End with a 5-minute real conversation — not logistics.</div><div class="block-chips"><span class="chip">caregiver</span><span class="chip">husband</span></div></div></div>
+      <div class="block c-sky"><div class="block-time">8:40 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🌃 Night Prep — Your Final 20 Min</div><div class="block-detail" contenteditable="false">Lay out tomorrow's outfits (yours + toddler). Repack daycare bag. Set coffee maker. One-basket sweep. Wipe one rotating bathroom surface. In bed by 9:00.</div><div class="block-chips"><span class="chip">prep tomorrow</span><span class="chip">house reset</span></div></div></div>
+      <div class="block c-plum"><div class="block-time">9:00 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">😴 Lights Out — Everyone</div><div class="block-detail" contenteditable="false">No screens in bed. 9 PM gives you 8+ hours before your 5:30 AM alarm. Sleep is your most critical resource. Guard it like a bill that's due.</div><div class="block-chips"><span class="chip">non-negotiable</span></div></div></div>
+    </div>
+  </div>
+  <div class="tab-pane" id="sched-we">
+    <div class="schedule">
+      <div class="day-label">🌅 WEEKEND MORNING</div>
+      <div class="block c-plum"><div class="block-time">7:00 AM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">⏰ Wake — 90 Min Later</div><div class="block-detail" contenteditable="false">Let yourself sleep until 7. Coffee, quiet, no rushing. Same morning structure as weekday — just delayed. Shower and dress before toddler energy hits full speed.</div><div class="block-chips"><span class="chip">recovery</span></div></div></div>
+      <div class="block c-teal"><div class="block-time">7:30 AM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">📞 Morning Call — Mom or Sister</div><div class="block-detail" contenteditable="false">Saturday or Sunday morning while making coffee or breakfast. More relaxed than weekday commute calls — these can run longer. Saturday is a Mom call day.</div><div class="block-chips"><span class="chip">call time</span><span class="chip">weekend</span></div></div></div>
+      <div class="block c-moss"><div class="block-time">8:00 AM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🐕 Dog Walk + Toddler Outdoor Time</div><div class="block-detail" contenteditable="false">30-min neighborhood walk with dog AND toddler in stroller or walking. Your low-intensity cardio, fresh air for everyone, and toddler energy burn that sets up a great nap.</div><div class="block-chips"><span class="chip">dog</span><span class="chip">toddler</span><span class="chip">30 min</span></div></div></div>
+      <div class="block c-rust"><div class="block-time">8:45 AM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🍳 Leisurely Breakfast + Husband Care</div><div class="block-detail" contenteditable="false">Make a bigger breakfast — eggs, pancakes, fruit. Toddler helps stir or crack eggs. Plate husband's breakfast and bring to him. The one relaxed meal of the whole week.</div><div class="block-chips"><span class="chip">family</span><span class="chip">caregiver</span></div></div></div>
+      <div class="block c-moss"><div class="block-time">10:00 AM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🧹 Zone Cleaning (Sat: bathrooms + floors · Sun: laundry + bedrooms)</div><div class="block-detail" contenteditable="false">See Cleaning section for full breakdown. Toddler "helps" with their own spray bottle (water) and cloth. Hard limit: 90 min then you stop regardless of where you are.</div><div class="block-chips"><span class="chip">house</span><span class="chip">90 min max</span></div></div></div>
+      <div class="block c-rust"><div class="block-time">11:30 AM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🍽️ Sunday Meal Prep Block (2 hrs)</div><div class="block-detail" contenteditable="false">Sunday only — batch cook husband's full week of breakfasts and lunches, prep overnight oats, chop dinner veg. Podcast on. This 2 hours saves 6+ hours during the week.</div><div class="block-chips"><span class="chip">sunday only</span><span class="chip">2 hrs</span></div></div></div>
+      <div class="block c-plum"><div class="block-time">1:30 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">😴 Toddler Nap = YOUR Time</div><div class="block-detail" contenteditable="false">When toddler naps — you rest, read, or do something just for you. DO NOT CLEAN during this window. This is caregiver recovery. You burn out when you never stop.</div><div class="block-chips"><span class="chip">self-care</span><span class="chip">protected</span></div></div></div>
+      <div class="block c-moss"><div class="block-time">3:00 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🌳 Park, Backyard, or Errands</div><div class="block-detail" contenteditable="false">Outdoor play, grocery run (one weekly shop Saturday covers the week), or a slow errand. Outdoor time is free sensory support for your toddler and reinforces sleep training.</div><div class="block-chips"><span class="chip">toddler</span><span class="chip">errands</span></div></div></div>
+      <div class="block c-rust"><div class="block-time">5:30 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🍽️ Weekend Dinner — Low Pressure</div><div class="block-detail" contenteditable="false">Saturday: order in, grill, or try something fun. Sunday: lighter — pasta or soup since you cooked all morning for prep. No pressure, no performance.</div><div class="block-chips"><span class="chip">dinner</span><span class="chip">low-pressure</span></div></div></div>
+      <div class="block c-plum"><div class="block-time">7:30 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">🛁 Baths + Sleep Training + Night Prep</div><div class="block-detail" contenteditable="false">Same order as every night — even weekends. Toddler bath → bedtime routine → husband care → night prep. Weekends are when toddlers fall off schedule. Hold firm.</div><div class="block-chips"><span class="chip">routine</span><span class="chip">non-negotiable</span></div></div></div>
+      <div class="block c-plum"><div class="block-time">9:00 PM</div><div class="block-bar"></div><div class="block-body"><div class="block-name">😴 Lights Out</div><div class="block-detail" contenteditable="false">Even on weekends. Your 5:30 AM alarm doesn't care about Saturday. Weekend sleep discipline is what makes Mondays survivable.</div><div class="block-chips"><span class="chip">non-negotiable</span></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 PHONE CALLS -->
+<section class="section" id="calls">
+  <div class="section-head"><div class="section-num">02</div><div><div class="section-title">Phone Call Schedule</div><div class="section-subtitle">Mom · Best Friend · Sister — built into your commute</div></div></div>
+  <div class="adhd-banner"><span class="icon">📞</span><div><strong>Your commute is your call time. No extra effort required.</strong><p>All calls are mapped to your drives: 18-min morning to daycare, 22-min to work, 40-min pickup drive = 80 min of call time every weekday. You stay connected without adding a single task to your day.</p></div></div>
+  <div class="call-grid">
+    <div class="call-card">
+      <div class="call-card-head"><div class="call-avatar" style="background:var(--rust-pale)">👩‍👩‍👧</div><div><div class="call-name" contenteditable="false">Mom</div><div class="call-freq">4 days a week</div></div></div>
+      <div class="call-body">
+        <div class="call-when">📅 Your call days:</div>
+        <div class="call-days">
+          <span class="call-day-chip" style="background:var(--rust-pale);color:var(--rust)">Mon</span>
+          <span class="call-day-chip" style="background:var(--rust-pale);color:var(--rust)">Tue</span>
+          <span class="call-day-chip" style="background:var(--rust-pale);color:var(--rust)">Thu</span>
+          <span class="call-day-chip" style="background:var(--rust-pale);color:var(--rust)">Sat</span>
+        </div>
+        <div class="call-note" contenteditable="false">Best windows: morning drive to daycare (18 min) or drive to work (22 min). Saturday: relaxed morning call while making breakfast. Even 10 minutes counts — she'll love the consistency.</div>
+      </div>
+    </div>
+    <div class="call-card">
+      <div class="call-card-head"><div class="call-avatar" style="background:var(--moss-pale)">👯‍♀️</div><div><div class="call-name" contenteditable="false">Best Friend</div><div class="call-freq">Every Wednesday</div></div></div>
+      <div class="call-body">
+        <div class="call-when">📅 Your call day:</div>
+        <div class="call-days"><span class="call-day-chip" style="background:var(--moss-pale);color:var(--moss)">Wednesday</span></div>
+        <div class="call-note" contenteditable="false">Dedicated slot: the 40-min drive from work to daycare pickup on Wednesdays. Your longest uninterrupted call window of the week. Wednesday mid-week decompression — this call is therapy. Guard it like a standing appointment.</div>
+      </div>
+    </div>
+    <div class="call-card">
+      <div class="call-card-head"><div class="call-avatar" style="background:var(--plum-pale)">👩‍👧‍👦</div><div><div class="call-name" contenteditable="false">Sister</div><div class="call-freq">5 days a week</div></div></div>
+      <div class="call-body">
+        <div class="call-when">📅 Your call days:</div>
+        <div class="call-days">
+          <span class="call-day-chip" style="background:var(--plum-pale);color:var(--plum)">Mon</span>
+          <span class="call-day-chip" style="background:var(--plum-pale);color:var(--plum)">Tue</span>
+          <span class="call-day-chip" style="background:var(--plum-pale);color:var(--plum)">Wed</span>
+          <span class="call-day-chip" style="background:var(--plum-pale);color:var(--plum)">Thu</span>
+          <span class="call-day-chip" style="background:var(--plum-pale);color:var(--plum)">Fri</span>
+        </div>
+        <div class="call-note" contenteditable="false">Your most frequent call — use whichever commute window isn't already taken by Mom that day. Talk time varies and that's fine. Some days 10 min, some 35. Just call. The consistency of hearing each other is what matters.</div>
+      </div>
+    </div>
+    <div class="call-card">
+      <div class="call-card-head"><div class="call-avatar" style="background:var(--sky-pale)">🗓️</div><div><div class="call-name">Weekly Call Map</div><div class="call-freq">At a glance</div></div></div>
+      <div class="call-body">
+        <div style="font-size:.78rem;line-height:2.1;margin-top:.2rem;">
+          <span style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.7rem;display:inline-block;width:42px">MON</span> Sister + Mom<br>
+          <span style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.7rem;display:inline-block;width:42px">TUE</span> Sister + Mom<br>
+          <span style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.7rem;display:inline-block;width:42px">WED</span> Sister (AM drives) + Best Friend (PM pickup drive)<br>
+          <span style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.7rem;display:inline-block;width:42px">THU</span> Sister + Mom<br>
+          <span style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.7rem;display:inline-block;width:42px">FRI</span> Sister only<br>
+          <span style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.7rem;display:inline-block;width:42px">SAT</span> Mom (morning, relaxed)
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 CLEANING -->
+<section class="section" id="cleaning">
+  <div class="section-head"><div class="section-num">03</div><div><div class="section-title">Cleaning Routine</div><div class="section-subtitle">Daily micro-cleans + weekly zone system · 3BR/2.5BA</div></div></div>
+  <div class="adhd-banner"><span class="icon">🧹</span><div><strong>10-Minute Rule: Never clean more than 10 minutes at a time on weekdays.</strong><p>"Clean enough" runs this house, not "spotless." Use a timer. When it beeps, you stop.</p></div></div>
+  <div class="cards cols2" style="margin-bottom:1.5rem">
+    <div class="card"><div class="card-head rust">☀️ Every Morning (6:45 AM)</div><div class="card-body"><ul><li><span class="li-icon">🌀</span>Start one laundry load</li><li><span class="li-icon">🍽️</span>Unload or start dishwasher</li><li><span class="li-icon">🗑️</span>Empty kitchen trash if full</li><li><span class="li-icon">🧽</span>Wipe kitchen counter (30 sec)</li><li><span class="li-icon">🐕</span>Dog water + food refresh</li></ul></div></div>
+    <div class="card"><div class="card-head slate">🌙 Every Evening (8:40 PM)</div><div class="card-body"><ul><li><span class="li-icon">👚</span>Move laundry to dryer or fold + put away</li><li><span class="li-icon">🧺</span>One-basket sweep — collect all stray items</li><li><span class="li-icon">🎒</span>Toddler daycare bag re-packed</li><li><span class="li-icon">👗</span>Tomorrow's outfits laid out</li><li><span class="li-icon">🪥</span>Wipe one rotating bathroom surface</li></ul></div><div class="card-note">Rotating: Mon=sink · Tue=toilet · Wed=mirror · Thu=floor · Fri=counter</div></div>
+  </div>
+  <div class="week-grid" style="margin-bottom:1.5rem">
+    <div class="day-tile"><div class="day-tile-head">MON</div><div class="day-tile-body"><div class="day-entry rust">Kitchen wipe-down</div><div class="day-entry moss">Laundry: towels</div><div class="day-entry plum">Sink (bath 1)</div></div></div>
+    <div class="day-tile"><div class="day-tile-head">TUE</div><div class="day-tile-body"><div class="day-entry rust">Vacuum living room</div><div class="day-entry plum">Toilet (bath 1)</div><div class="day-entry moss">Laundry: darks</div></div></div>
+    <div class="day-tile"><div class="day-tile-head">WED</div><div class="day-tile-body"><div class="day-entry rust">Wipe stovetop</div><div class="day-entry plum">Mirror (bath 2)</div><div class="day-entry moss">Laundry: lights</div></div></div>
+    <div class="day-tile"><div class="day-tile-head">THU</div><div class="day-tile-body"><div class="day-entry rust">Sweep kitchen</div><div class="day-entry plum">Floor (half bath)</div><div class="day-entry moss">Laundry: husband's</div></div></div>
+    <div class="day-tile"><div class="day-tile-head">FRI</div><div class="day-tile-body"><div class="day-entry rust">Living tidy</div><div class="day-entry plum">Counter (bath 2)</div><div class="day-entry gold">Empty all trash</div></div></div>
+    <div class="day-tile"><div class="day-tile-head">SAT</div><div class="day-tile-body"><div class="day-entry rust">Deep: bathrooms</div><div class="day-entry moss">Mop all floors</div><div class="day-entry gold">Change bed linens</div></div></div>
+    <div class="day-tile"><div class="day-tile-head">SUN</div><div class="day-tile-body"><div class="day-entry moss">Vacuum all rooms</div><div class="day-entry plum">Bedroom reset</div><div class="day-entry gold">Catch-up laundry</div></div></div>
+  </div>
+  <div class="zone-grid">
+    <div class="zone"><h4 class="rust">🏠 Kitchen</h4><ul><li contenteditable="false">Wipe counters + backsplash daily</li><li contenteditable="false">Clean stovetop after cooking</li><li contenteditable="false">Wipe microwave exterior</li><li contenteditable="false">Sweep or Swiffer floor daily</li><li contenteditable="false">Mop floor Saturday</li><li contenteditable="false">Clean inside microwave weekly</li><li contenteditable="false">Wipe fridge exterior weekly</li></ul></div>
+    <div class="zone"><h4 class="moss">🛁 Bathrooms</h4><ul><li contenteditable="false">Wipe sink + faucet handles</li><li contenteditable="false">Wipe toilet seat, rim, base</li><li contenteditable="false">Spray mirror, buff dry</li><li contenteditable="false">Sweep/wipe floor</li><li contenteditable="false">Replace towels Monday</li><li contenteditable="false">Scrub tub/shower Saturday</li><li contenteditable="false">Half bath quick wipe Thursday</li></ul></div>
+    <div class="zone"><h4 class="gold">🛋️ Living Room</h4><ul><li contenteditable="false">One-basket sweep every night</li><li contenteditable="false">Vacuum Tue + Sunday</li><li contenteditable="false">Wipe coffee table</li><li contenteditable="false">Fluff cushions (30 sec)</li><li contenteditable="false">Wipe light switches weekly</li><li contenteditable="false">Dust surfaces every other week</li></ul></div>
+    <div class="zone"><h4 class="plum">🛏️ Bedrooms</h4><ul><li contenteditable="false">Make beds daily (toddler has a job)</li><li contenteditable="false">Change master linens Saturday</li><li contenteditable="false">Toddler sheets every other week</li><li contenteditable="false">Vacuum all bedrooms Sunday</li><li contenteditable="false">Wipe bedside tables weekly</li><li contenteditable="false">Husband's room: wipe + clear daily</li></ul></div>
+  </div>
+</section>
+
+<!-- 04 WORKOUT -->
+<section class="section" id="workout">
+  <div class="section-head"><div class="section-num">04</div><div><div class="section-title">Workout Plan</div><div class="section-subtitle">20–30 min/day · toddler-included · no gym · 7:00 PM</div></div></div>
+  <div class="adhd-banner"><span class="icon">💪</span><div><strong>Movement = Medication for ADHD. Protect this block like a non-negotiable appointment.</strong><p>Toddler is always included — you never choose between exercise and parenting. Playlist on = workout starts. When music stops, you're done.</p></div></div>
+  <div class="workout-week" style="margin-bottom:1.5rem">
+    <div class="wday"><div class="wday-head" style="background:var(--rust)">MON</div><div class="wday-body">Lower Body<br>🦵 Squats<br>🧸 Piggyback<span class="dur">25 min</span></div></div>
+    <div class="wday"><div class="wday-head" style="background:var(--moss)">TUE</div><div class="wday-body">Cardio<br>💃 Dance party<br>🏃 Chase game<span class="dur">20 min</span></div></div>
+    <div class="wday"><div class="wday-head" style="background:var(--sky)">WED</div><div class="wday-body">Upper Body<br>💪 Push-ups<br>🧸 Baby press<span class="dur">25 min</span></div></div>
+    <div class="wday"><div class="wday-head" style="background:var(--gold)">THU</div><div class="wday-body">Yoga/Stretch<br>🧘 Floor flow<br>🧒 Toddler yoga<span class="dur">20 min</span></div></div>
+    <div class="wday"><div class="wday-head" style="background:var(--plum)">FRI</div><div class="wday-body">Full Body<br>🔁 Circuit<br>🧸 Obstacle course<span class="dur">30 min</span></div></div>
+    <div class="wday"><div class="wday-head" style="background:var(--teal)">SAT</div><div class="wday-body">Walk + Play<br>🐕 Dog walk<br>🛝 Playground<span class="dur">30 min</span></div></div>
+    <div class="wday"><div class="wday-head" style="background:var(--slate)">SUN</div><div class="wday-body">Rest Day<br>🌿 Gentle stretch<br>💆 Recovery<span class="dur">optional</span></div></div>
+  </div>
+  <div class="cards cols2">
+    <div class="card"><div class="card-head moss">🦵 Monday: Lower Body (25 min)</div><div class="card-body"><ul><li><span class="li-icon">🔥</span>Warm-up: march in place 2 min</li><li><span class="li-icon">🦵</span>Squats — toddler on shoulders: 3×15</li><li><span class="li-icon">🍑</span>Glute bridges on floor: 3×15</li><li><span class="li-icon">🦶</span>Reverse lunges: 3×10 each leg</li><li><span class="li-icon">🧸</span>Calf raises — toddler holds hands: 2×20</li><li><span class="li-icon">🧘</span>Cool-down: hip flexor stretch 2 min</li></ul></div></div>
+    <div class="card"><div class="card-head rust">💃 Tuesday: Cardio Dance (20 min)</div><div class="card-body"><ul><li><span class="li-icon">🎵</span>Put on a dance/upbeat playlist</li><li><span class="li-icon">💃</span>Free dance with toddler: 5 min</li><li><span class="li-icon">🏃</span>Chase game around living room: 5 min</li><li><span class="li-icon">⭐</span>Jumping jacks together: 2 min</li><li><span class="li-icon">🐻</span>Animal walks: bear crawl, crab walk</li><li><span class="li-icon">🌬️</span>Cool-down: slow breathing + hugs</li></ul></div></div>
+    <div class="card"><div class="card-head sky">💪 Wednesday: Upper Body (25 min)</div><div class="card-body"><ul><li><span class="li-icon">🔥</span>Warm-up: arm circles + shoulder rolls</li><li><span class="li-icon">💪</span>Push-ups (modify on knees): 3×10</li><li><span class="li-icon">👶</span>Baby overhead press (lift toddler): 3×10</li><li><span class="li-icon">🛋️</span>Tricep dips on couch: 3×12</li><li><span class="li-icon">🧸</span>Plank holds: 3×20–30 sec</li><li><span class="li-icon">🌿</span>Cool-down: chest + shoulder stretch</li></ul></div></div>
+    <div class="card"><div class="card-head gold">🧘 Thursday: Yoga + Stretch (20 min)</div><div class="card-body"><ul><li><span class="li-icon">🌅</span>Cat-cow stretches: 10 reps</li><li><span class="li-icon">🧘</span>Child's pose — toddler stacks on back</li><li><span class="li-icon">🌳</span>Warrior I + II (toddler copies)</li><li><span class="li-icon">🐶</span>Downward dog — toddler crawls through as tunnel</li><li><span class="li-icon">💆</span>Savasana 3 min — toddler "rests" too</li></ul></div></div>
+    <div class="card"><div class="card-head plum">🔁 Friday: Full Body Circuit (30 min)</div><div class="card-body"><ul><li><span class="li-icon">⏱️</span>5 rounds · 5 exercises · 40 sec on / 20 sec rest</li><li><span class="li-icon">1️⃣</span>Squats</li><li><span class="li-icon">2️⃣</span>Push-ups</li><li><span class="li-icon">3️⃣</span>Jumping jacks</li><li><span class="li-icon">4️⃣</span>Glute bridges</li><li><span class="li-icon">5️⃣</span>Plank</li></ul></div><div class="card-note">Set up a toddler obstacle course nearby while you circuit</div></div>
+    <div class="card"><div class="card-head teal">🐕 Saturday: Walk + Playground (30 min)</div><div class="card-body"><ul><li><span class="li-icon">🚶</span>Morning neighborhood walk with dog + toddler</li><li><span class="li-icon">🛝</span>End at park: 15 min toddler play</li><li><span class="li-icon">🧘</span>You do bench moves while toddler plays: lunges, step-ups, dips</li><li><span class="li-icon">🌿</span>Walk home easy pace</li></ul></div></div>
+  </div>
+</section>
+
+<!-- 05 MEALS -->
+<section class="section" id="meals">
+  <div class="section-head"><div class="section-num">05</div><div><div class="section-title">12-Week Meal Plan</div><div class="section-subtitle">3 cook nights/week · Sunday batch prep · husband's full prep</div></div></div>
+  <div class="adhd-banner"><span class="icon">🍽️</span><div><strong>Sunday 2-hr prep = 6+ hours saved during the week. 🔴 Cook · ⚪ Easy.</strong><p>Husband's breakfasts and lunches prepped every Sunday. Dinners rotate between 30-min cook nights and assembly-only nights. No guilt on easy nights.</p></div></div>
+  <div class="tab-btns">
+    <button class="tab-btn on" onclick="switchTab('meal','w12',this)">Wks 1–2</button>
+    <button class="tab-btn" onclick="switchTab('meal','w34',this)">Wks 3–4</button>
+    <button class="tab-btn" onclick="switchTab('meal','w56',this)">Wks 5–6</button>
+    <button class="tab-btn" onclick="switchTab('meal','w78',this)">Wks 7–8</button>
+    <button class="tab-btn" onclick="switchTab('meal','w910',this)">Wks 9–10</button>
+    <button class="tab-btn" onclick="switchTab('meal','w1112',this)">Wks 11–12</button>
+    <button class="tab-btn" onclick="switchTab('meal','hub',this)">Husband's Prep</button>
+    <button class="tab-btn" onclick="switchTab('meal','batch',this)">Sunday Batch</button>
+  </div>
+  <div class="tab-pane on" id="meal-w12">
+    <div class="meal-section"><div class="meal-head"><span class="meal-label rust">Week 1</span><h4>Sheet Pan + Slow Cooker</h4><span class="note">🔴 Mon/Wed/Fri</span></div>
+      <div class="meal-row"><div class="meal-day">🔴 Monday</div><div class="meal-content">Sheet pan chicken thighs + roasted broccoli + rice<div class="meal-tip">Season chicken in AM, roast at 6:15 PM — 25 min</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Tuesday</div><div class="meal-content">Monday leftovers or rotisserie chicken + bagged salad + bread</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Wednesday</div><div class="meal-content">Slow cooker chili (started before daycare dropoff) + cornbread muffins<div class="meal-tip">Dump and go — done when you arrive home</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Thursday</div><div class="meal-content">Chili leftovers or grilled cheese + canned tomato soup</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Friday</div><div class="meal-content">Taco night: ground beef or beans + soft tortillas + full toppings bar<div class="meal-tip">Toddler assembles their own — they eat better this way</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Saturday</div><div class="meal-content">Takeout, frozen pizza, or breakfast-for-dinner</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Sunday</div><div class="meal-content">Pasta + jarred marinara + garlic bread + bagged salad</div></div>
+    </div>
+    <div class="meal-section"><div class="meal-head"><span class="meal-label moss">Week 2</span><h4>Stir-Fry + Baked Proteins</h4><span class="note">🔴 Mon/Wed/Fri</span></div>
+      <div class="meal-row"><div class="meal-day">🔴 Monday</div><div class="meal-content">Stir-fry: frozen veggies + chicken strips + rice<div class="meal-tip">Frozen veg = no chopping</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Tuesday</div><div class="meal-content">Deli sandwiches + chips + fruit</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Wednesday</div><div class="meal-content">Baked salmon + steamed broccoli + couscous<div class="meal-tip">Salmon bakes in 15 min — fastest protein</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Thursday</div><div class="meal-content">Quesadillas + salsa + sour cream</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Friday</div><div class="meal-content">Naan pizza + side salad<div class="meal-tip">Toddler tops their own mini pizza</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Saturday</div><div class="meal-content">Takeout or order in</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Sunday</div><div class="meal-content">Canned soup elevated with fresh toppings + crusty bread</div></div>
+    </div>
+  </div>
+  <div class="tab-pane" id="meal-w34">
+    <div class="meal-section"><div class="meal-head"><span class="meal-label gold">Week 3</span><h4>Mediterranean + Bowl Meals</h4></div>
+      <div class="meal-row"><div class="meal-day">🔴 Monday</div><div class="meal-content">Greek chicken bowls: grilled chicken + cucumber + tomato + feta + pita + tzatziki</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Tuesday</div><div class="meal-content">Leftovers as wraps</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Wednesday</div><div class="meal-content">Slow cooker pulled pork + baked potatoes + coleslaw bag<div class="meal-tip">Start slow cooker in AM — shred at home</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Thursday</div><div class="meal-content">Pulled pork tacos with leftover slaw</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Friday</div><div class="meal-content">Sheet pan sausage + peppers + onions + potatoes</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Saturday</div><div class="meal-content">Takeout — pizza or Thai or whatever you're craving</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Sunday</div><div class="meal-content">Upgraded boxed mac and cheese + side salad</div></div>
+    </div>
+    <div class="meal-section"><div class="meal-head"><span class="meal-label plum">Week 4</span><h4>One-Pot Comfort Meals</h4></div>
+      <div class="meal-row"><div class="meal-day">🔴 Monday</div><div class="meal-content">One-pot chicken and rice: thighs + broth + rice cooked together<div class="meal-tip">30 min · one pot · minimal cleanup</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Tuesday</div><div class="meal-content">Leftovers or egg scramble + toast + fruit</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Wednesday</div><div class="meal-content">Slow cooker beef stew (started AM) + rolls</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Thursday</div><div class="meal-content">Stew leftovers or frozen pot pie + side salad</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Friday</div><div class="meal-content">Teriyaki salmon + steamed edamame + white rice<div class="meal-tip">Bottled teriyaki sauce = 15-min dinner</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Saturday</div><div class="meal-content">Burgers (grill or pan) + frozen fries + fruit</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Sunday</div><div class="meal-content">Rotisserie chicken + store-bought sides</div></div>
+    </div>
+  </div>
+  <div class="tab-pane" id="meal-w56">
+    <div class="meal-section"><div class="meal-head"><span class="meal-label sky">Week 5</span><h4>Quick Weeknight Wins</h4></div>
+      <div class="meal-row"><div class="meal-day">🔴 Monday</div><div class="meal-content">Turkey meatball subs: frozen meatballs + jarred marinara + hoagie rolls + melted cheese<div class="meal-tip">Under 20 min from frozen</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Tuesday</div><div class="meal-content">Cereal for dinner (toddler thinks it's fun) + fruit + yogurt</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Wednesday</div><div class="meal-content">Slow cooker white chicken chili + cornbread<div class="meal-tip">Chicken breasts + white beans + salsa verde + broth in AM</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Thursday</div><div class="meal-content">White chili leftovers + cheese + sour cream</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Friday</div><div class="meal-content">Shrimp tacos: frozen cooked shrimp + slaw bag + avocado + corn tortillas<div class="meal-tip">Frozen shrimp thaws in 5 min in cold water</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Saturday</div><div class="meal-content">Order in or frozen meal night</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Sunday</div><div class="meal-content">BLT sandwiches + tomato soup</div></div>
+    </div>
+    <div class="meal-section"><div class="meal-head"><span class="meal-label teal">Week 6</span><h4>Family Favorites</h4></div>
+      <div class="meal-row"><div class="meal-day">🔴 Monday</div><div class="meal-content">Chicken fajitas: breast + frozen peppers + onions + flour tortillas + toppings</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Tuesday</div><div class="meal-content">Fajita leftovers as burrito bowls + rice + beans</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Wednesday</div><div class="meal-content">Slow cooker chicken tikka masala (jarred sauce) + basmati rice + naan</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Thursday</div><div class="meal-content">Tikka masala leftovers + extra naan</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Friday</div><div class="meal-content">Homemade mac and cheese (real cheese sauce) + broccoli</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Saturday</div><div class="meal-content">Takeout or grill night</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Sunday</div><div class="meal-content">Sheet pan everything: whatever protein + veg you have, roast together</div></div>
+    </div>
+  </div>
+  <div class="tab-pane" id="meal-w78">
+    <div class="meal-section"><div class="meal-head"><span class="meal-label pink">Week 7</span><h4>Repeat Best Hits From Month 1</h4><span class="note">Familiarity reduces decision fatigue</span></div>
+      <div class="meal-row"><div class="meal-day">🔴 Monday</div><div class="meal-content">Sheet pan chicken thighs — your favorite combo by now</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Tuesday</div><div class="meal-content">Leftovers or deli night</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Wednesday</div><div class="meal-content">Slow cooker chili — you know this one by heart</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Thursday</div><div class="meal-content">Chili leftovers</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Friday</div><div class="meal-content">Taco night — it's a family tradition now</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Saturday</div><div class="meal-content">Takeout — you've earned it</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Sunday</div><div class="meal-content">Pasta night</div></div>
+    </div>
+    <div class="meal-section"><div class="meal-head"><span class="meal-label rust">Week 8</span><h4>High-Protein Focus</h4><span class="note">Energy support for caregiving season</span></div>
+      <div class="meal-row"><div class="meal-day">🔴 Monday</div><div class="meal-content">Lemon herb baked chicken breast + roasted sweet potato + green beans</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Tuesday</div><div class="meal-content">Chicken leftovers over salad or in a wrap</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Wednesday</div><div class="meal-content">Slow cooker turkey vegetable soup + crusty bread<div class="meal-tip">Ground turkey + canned tomatoes + broth + frozen veg</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Thursday</div><div class="meal-content">Soup leftovers + cheese toast</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Friday</div><div class="meal-content">Steak + baked potato + sautéed mushrooms<div class="meal-tip">Friday treat — steak cooks fast in a hot pan</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Saturday</div><div class="meal-content">Order in or frozen meal</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Sunday</div><div class="meal-content">Fried rice with eggs + frozen peas + leftover rice</div></div>
+    </div>
+  </div>
+  <div class="tab-pane" id="meal-w910">
+    <div class="meal-section"><div class="meal-head"><span class="meal-label moss">Week 9</span><h4>Toddler-Approved Meals</h4></div>
+      <div class="meal-row"><div class="meal-day">🔴 Monday</div><div class="meal-content">Mini meatloaf muffins (muffin tin) + mashed potatoes + peas<div class="meal-tip">Bake Sunday, reheat Monday — toddler loves the mini size</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Tuesday</div><div class="meal-content">Meatloaf leftovers or pb&j + fruit + yogurt for everyone</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Wednesday</div><div class="meal-content">Slow cooker chicken noodle soup<div class="meal-tip">Toddler and husband both love this one</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Thursday</div><div class="meal-content">Soup leftovers + grilled cheese</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Friday</div><div class="meal-content">Baked chicken nuggets + mac and cheese + carrot sticks<div class="meal-tip">Toddler's all-time favorite Friday</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Saturday</div><div class="meal-content">Pancakes + scrambled eggs + bacon for dinner — toddler's dream</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Sunday</div><div class="meal-content">Rotisserie chicken + mashed potatoes + corn</div></div>
+    </div>
+    <div class="meal-section"><div class="meal-head"><span class="meal-label sky">Week 10</span><h4>Low-Effort Week — You're 2.5 Months In</h4><span class="note">Honor your exhaustion this week</span></div>
+      <div class="meal-row"><div class="meal-day">🔴 Monday</div><div class="meal-content">Spaghetti + jarred marinara + ground beef + garlic bread<div class="meal-tip">The most forgiving meal. Everyone eats it.</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Tuesday</div><div class="meal-content">Spaghetti leftovers — no work</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Wednesday</div><div class="meal-content">Slow cooker BBQ chicken over baked potatoes + coleslaw<div class="meal-tip">Chicken breasts + bottled BBQ sauce — shred when home</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Thursday</div><div class="meal-content">BBQ chicken leftovers as sliders or wraps</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Friday</div><div class="meal-content">Fish tacos: tilapia or cod + slaw bag + lime crema</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Saturday</div><div class="meal-content">Order everything. Rest completely.</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Sunday</div><div class="meal-content">Frozen lasagna (fancy brand) + bagged salad + garlic bread</div></div>
+    </div>
+  </div>
+  <div class="tab-pane" id="meal-w1112">
+    <div class="meal-section"><div class="meal-head"><span class="meal-label plum">Week 11</span><h4>Celebration Meals — Almost There</h4></div>
+      <div class="meal-row"><div class="meal-day">🔴 Monday</div><div class="meal-content">Your family's absolute favorite meal. You deserve a great dinner.</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Tuesday</div><div class="meal-content">Leftovers with pride</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Wednesday</div><div class="meal-content">Slow cooker pot roast + carrots + potatoes<div class="meal-tip">Most hands-off impressive dinner. 8 hours low.</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Thursday</div><div class="meal-content">Pot roast leftovers — best the next day</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Friday</div><div class="meal-content">Shrimp pasta: frozen shrimp + butter + garlic + pasta + parmesan<div class="meal-tip">Restaurant quality in 20 minutes</div></div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Saturday</div><div class="meal-content">Nicer takeout or order-in to celebrate week 11</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Sunday</div><div class="meal-content">Light Sunday: grain bowls from whatever you have</div></div>
+    </div>
+    <div class="meal-section"><div class="meal-head"><span class="meal-label teal">Week 12</span><h4>Final Week — End Simple</h4><span class="note">Look how far you've come</span></div>
+      <div class="meal-row"><div class="meal-day">🔴 Monday</div><div class="meal-content">Sheet pan chicken — your Week 1 go-to. Full circle.</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Tuesday</div><div class="meal-content">Leftovers + deep breath</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Wednesday</div><div class="meal-content">Slow cooker chili — your faithful Wednesday</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Thursday</div><div class="meal-content">Chili leftovers</div></div>
+      <div class="meal-row"><div class="meal-day">🔴 Friday</div><div class="meal-content">Taco night — how it always ends</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Saturday</div><div class="meal-content">Celebration dinner: order your absolute favorite food</div></div>
+      <div class="meal-row"><div class="meal-day">⚪ Sunday</div><div class="meal-content">Pasta. Always pasta on Sundays. You've earned every bite.</div></div>
+    </div>
+  </div>
+  <div class="tab-pane" id="meal-hub">
+    <div class="meal-section"><div class="meal-head"><span class="meal-label rust">Breakfast</span><h4>Mon–Fri Husband's Breakfasts</h4><span class="note">Prepped Sunday · grab from fridge</span></div>
+      <div class="meal-row"><div class="meal-day">Week A</div><div class="meal-content">Overnight oats: 5 jars — rolled oats + milk + banana + honey + chia seeds<div class="meal-tip">No reheating needed · high fiber · easy to eat in bed</div></div></div>
+      <div class="meal-row"><div class="meal-day">Week B</div><div class="meal-content">Egg muffins: baked egg cups with cheese + spinach + diced peppers. Reheat 60 sec.<div class="meal-tip">Finger food — no utensils needed</div></div></div>
+    </div>
+    <div class="meal-section"><div class="meal-head"><span class="meal-label moss">Lunch</span><h4>Mon–Fri Husband's Lunches</h4><span class="note">Labeled by day on accessible fridge shelf</span></div>
+      <div class="meal-row"><div class="meal-day">Mon + Tue</div><div class="meal-content">Turkey pinwheel wraps sliced into rounds + carrot sticks + applesauce cup<div class="meal-tip">No utensils — critical for limited mobility</div></div></div>
+      <div class="meal-row"><div class="meal-day">Wed + Thu</div><div class="meal-content">Pasta salad: pasta + cucumber + cherry tomatoes + olives + Italian dressing<div class="meal-tip">Fork only — easy to eat in bed or recliner</div></div></div>
+      <div class="meal-row"><div class="meal-day">Friday</div><div class="meal-content">Dinner leftovers from earlier in the week or soup in a thermos</div></div>
+    </div>
+  </div>
+  <div class="tab-pane" id="meal-batch">
+    <div class="cards cols2">
+      <div class="card"><div class="card-head rust">🥣 Overnight Oats (15 min)</div><div class="card-body"><ul><li><span class="li-icon">📦</span>5 mason jars or containers</li><li><span class="li-icon">🌾</span>½ cup oats per jar + milk to cover</li><li><span class="li-icon">🍌</span>Add banana, honey, chia seeds</li><li><span class="li-icon">❄️</span>Seal + refrigerate — done for the week</li></ul></div></div>
+      <div class="card"><div class="card-head moss">🥚 Egg Muffins (30 min)</div><div class="card-body"><ul><li><span class="li-icon">🥚</span>8 eggs whisked with milk, salt, pepper</li><li><span class="li-icon">🧀</span>Stir in cheese + spinach + diced peppers</li><li><span class="li-icon">🔥</span>Pour into greased muffin tin</li><li><span class="li-icon">⏱️</span>Bake 350°F for 20 min → cool → store</li></ul></div></div>
+      <div class="card"><div class="card-head gold">🥙 Husband's Lunches (30 min)</div><div class="card-body"><ul><li><span class="li-icon">🌯</span>Roll turkey + cheese + spread → slice into rounds</li><li><span class="li-icon">🍝</span>Boil 2 cups pasta → cool → toss with veg + dressing</li><li><span class="li-icon">📦</span>Portion into Mon–Fri labeled containers</li><li><span class="li-icon">❄️</span>Store on accessible shelf in fridge</li></ul></div></div>
+      <div class="card"><div class="card-head slate">🥕 Dinner Veg Prep (20 min)</div><div class="card-body"><ul><li><span class="li-icon">🥦</span>Chop broccoli for Monday sheet pan</li><li><span class="li-icon">🌶️</span>Dice peppers for stir-fry or egg muffins</li><li><span class="li-icon">🧅</span>Slice onions for tacos or chili</li><li><span class="li-icon">🫙</span>Store in labeled zip bags by meal day</li></ul></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 SLEEP -->
+<section class="section" id="sleep">
+  <div class="section-head"><div class="section-num">06</div><div><div class="section-title">Toddler Sleep Training</div><div class="section-subtitle">The Chair Method · 3 phases · lights out 8:15 PM</div></div></div>
+  <div class="sleep-phases">
+    <div class="sleep-phase"><div class="sp-label">Phase 1 · Weeks 1–3</div><div class="sp-title">Chair by the Crib</div><div class="sp-detail" contenteditable="false">Chair right next to crib. After books and song, place toddler down, sit in chair. Calm, minimal interaction. Soft voice or brief pat if crying — no picking up. You're present but not a sleep prop.</div></div>
+    <div class="sleep-phase"><div class="sp-label">Phase 2 · Weeks 4–7</div><div class="sp-title">Chair to Middle</div><div class="sp-detail" contenteditable="false">Move chair halfway to the door. Same books, song, crib, sit. Same minimal interaction rule. Expect regression nights 8–10. Stay consistent — this is normal and it passes.</div></div>
+    <div class="sleep-phase"><div class="sp-label">Phase 3 · Weeks 8–12</div><div class="sp-title">Chair at the Door</div><div class="sp-detail" contenteditable="false">Chair at doorway, then just outside. By weeks 10–12 you complete the routine and leave the room. Some toddlers do it in 6 weeks, others need all 12. Stay the course every single night.</div></div>
+  </div>
+  <div class="sleep-rules" style="margin-top:1rem">
+    <h4>🌙 Non-Negotiable Rules</h4>
+    <ul>
+      <li contenteditable="false">Same bedtime every night — even weekends. Toddler biology has no Saturday exemption.</li>
+      <li contenteditable="false">Same order every night: dinner → active play → bath → lotion/jammies → 2 books → song → crib.</li>
+      <li contenteditable="false">Dim lights 30 min before bed — bright light delays melatonin and actively fights the process.</li>
+      <li contenteditable="false">No toddler screens after 6:30 PM. Blue light and stimulation undo sleep training progress.</li>
+      <li contenteditable="false">If toddler climbs out: calmly, silently replace them. No eye contact, no discussion. As many times as needed.</li>
+      <li contenteditable="false">Mid-night waking: safety check, brief reassurance, return to chair. Never bring to your bed — it resets everything.</li>
+      <li contenteditable="false">Regression is expected around weeks 3 and 7. Hold the routine. You come out the other side every time.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 07 CAREGIVER -->
+<section class="section" id="caregiver">
+  <div class="section-head"><div class="section-num">07</div><div><div class="section-title">Husband's Caregiver Tasks</div><div class="section-subtitle">AM setup + PM care · daily checklist</div></div></div>
+  <div class="adhd-banner"><span class="icon">💊</span><div><strong>Set him up completely before you leave. Do PM care before you sit down.</strong><p>Two structured touchpoints per day. The checklist is your guide — not your exhausted memory.</p></div></div>
+  <div class="cards cols2">
+    <div class="card"><div class="card-head rust">☀️ AM Setup (7:00–7:35 AM)</div><div class="card-body"><ul><li><span class="li-icon">💊</span><span contenteditable="false">Morning medications measured and in cup</span></li><li><span class="li-icon">🥣</span><span contenteditable="false">Breakfast from fridge, placed within reach</span></li><li><span class="li-icon">💧</span><span contenteditable="false">Large water bottle filled and within reach</span></li><li><span class="li-icon">📱</span><span contenteditable="false">Phone charged, charger accessible</span></li><li><span class="li-icon">📺</span><span contenteditable="false">TV remote, tablet, or entertainment within reach</span></li><li><span class="li-icon">🏥</span><span contenteditable="false">Your number pinned at top of his phone screen</span></li><li><span class="li-icon">🪟</span><span contenteditable="false">Curtains opened — light helps mood and healing</span></li><li><span class="li-icon">🛏️</span><span contenteditable="false">Pillows adjusted for comfortable positioning</span></li><li><span class="li-icon">🫂</span><span contenteditable="false">Quick kiss goodbye — don't skip the connection</span></li></ul></div></div>
+    <div class="card"><div class="card-head sky">🌙 PM Care (8:15–8:40 PM)</div><div class="card-body"><ul><li><span class="li-icon">🛁</span><span contenteditable="false">Assist with sponge bath or bed bath</span></li><li><span class="li-icon">👕</span><span contenteditable="false">Fresh sleep clothes or change as needed</span></li><li><span class="li-icon">💊</span><span contenteditable="false">Evening medications</span></li><li><span class="li-icon">💧</span><span contenteditable="false">Refill water + evening snack if wanted</span></li><li><span class="li-icon">🔋</span><span contenteditable="false">All devices plugged in overnight</span></li><li><span class="li-icon">🛏️</span><span contenteditable="false">Reposition and adjust pillows for sleep</span></li><li><span class="li-icon">🌡️</span><span contenteditable="false">Comfort check: temperature, pain level</span></li><li><span class="li-icon">💬</span><span contenteditable="false">5-min real conversation — not logistics</span></li></ul></div><div class="card-note">Slowing down to do his care helps you decompress too.</div></div>
+  </div>
+  <div class="care-timeline" style="margin-top:1.5rem">
+    <div style="font-size:.78rem;font-weight:600;color:var(--muted);margin-bottom:.8rem;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.1em">Weekday Touchpoints</div>
+    <div class="care-block"><div class="care-time">7:00 AM</div><div class="care-dot"></div><div class="care-text"><strong>AM Setup Complete</strong>Everything positioned, meds given, breakfast accessible. Say goodbye.</div></div>
+    <div class="care-block"><div class="care-time">12:00 PM</div><div class="care-dot" style="background:var(--gold)"></div><div class="care-text"><strong>Lunch Break Text</strong>"How are you? Need anything?" — keeps him connected, tells you if anything is urgent.</div></div>
+    <div class="care-block"><div class="care-time">6:00 PM</div><div class="care-dot" style="background:var(--moss)"></div><div class="care-text"><strong>Arrival Check</strong>Quick water refill, brief connection before dinner begins.</div></div>
+    <div class="care-block"><div class="care-time">8:15 PM</div><div class="care-dot" style="background:var(--plum)"></div><div class="care-text"><strong>PM Full Care</strong>After toddler is in bed — bath, meds, positioning, devices charged, real conversation.</div></div>
+  </div>
+</section>
+
+<!-- 08 CALENDAR -->
+<section class="section" id="calendar">
+  <div class="section-head"><div class="section-num">08</div><div><div class="section-title">Family Calendar</div><div class="section-subtitle">Doctor appointments · Playdates · Events — click any day to add</div></div></div>
+  <div class="cal-header">
+    <div class="cal-nav">
+      <button onclick="changeMonth(-1)">←</button>
+      <div class="cal-month-label" id="calLabel"></div>
+      <button onclick="changeMonth(1)">→</button>
+    </div>
+    <div class="cal-legend">
+      <span style="background:var(--rust-pale);color:var(--rust)">● Doctor</span>
+      <span style="background:var(--moss-pale);color:var(--moss)">● Playdate</span>
+      <span style="background:var(--plum-pale);color:var(--plum)">● Event</span>
+      <span style="background:var(--sky-pale);color:var(--sky)">● Other</span>
+    </div>
+  </div>
+  <div class="cal-grid" id="calGrid"></div>
+  <div class="event-list" id="evtList"></div>
+</section>
+
+<!-- EVENT MODAL -->
+<div class="modal-overlay" id="evtModal">
+  <div class="modal">
+    <h3 id="evtModalTitle">Add Event</h3>
+    <label>Title</label><input type="text" id="evtTitle" placeholder="e.g. Pediatrician checkup">
+    <label>Date</label><input type="date" id="evtDate">
+    <label>Time (optional)</label><input type="time" id="evtTime">
+    <label>Category</label>
+    <select id="evtCat"><option value="cat-appt">Doctor / Medical</option><option value="cat-play">Playdate</option><option value="cat-event">Event</option><option value="cat-other">Other</option></select>
+    <label>Notes (optional)</label><textarea id="evtNotes" placeholder="Location, who's coming, what to bring..."></textarea>
+    <div class="modal-btns">
+      <button class="btn btn-primary" onclick="saveEvt()">Save</button>
+      <button class="btn btn-ghost" onclick="closeEvt()">Cancel</button>
+      <button class="btn btn-danger" id="delEvtBtn" onclick="delEvt()" style="display:none">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- 09 READING LIST -->
+<section class="section" id="reading">
+  <div class="section-head"><div class="section-num">09</div><div><div class="section-title">Reading &amp; Podcast List</div><div class="section-subtitle">Track everything you've read, listened to, or want to this summer</div></div></div>
+  <div class="reading-controls">
+    <input type="text" id="rTitle" placeholder="Book, podcast, or article name...">
+    <input type="text" id="rAuthor" placeholder="Author or show">
+    <select id="rType"><option value="📚">📚 Book</option><option value="🎙️">🎙️ Podcast</option><option value="📰">📰 Article</option><option value="🎧">🎧 Audiobook</option></select>
+    <select id="rStatus"><option value="status-want">Want to</option><option value="status-current">Currently</option><option value="status-done">Finished</option></select>
+    <button class="btn btn-primary" onclick="addReading()">+ Add</button>
+  </div>
+  <div class="reading-tabs">
+    <button class="rtab on" onclick="filterR('all',this)">All</button>
+    <button class="rtab" onclick="filterR('status-want',this)">Want to</button>
+    <button class="rtab" onclick="filterR('status-current',this)">Currently</button>
+    <button class="rtab" onclick="filterR('status-done',this)">Finished ✓</button>
+  </div>
+  <div class="reading-grid" id="rGrid"></div>
+</section>
+
+<!-- 10 TIPS -->
+<section class="section" id="tips">
+  <div class="section-head"><div class="section-num">10</div><div><div class="section-title">ADHD Survival Strategies</div><div class="section-subtitle">Brain-based tools for when avoidance, overwhelm, or paralysis strike</div></div></div>
+  <div class="tips" style="margin-bottom:1.5rem">
+    <div class="tip rust"><h4>🧠 When You Feel Frozen</h4><p contenteditable="false">You don't have to do the whole task. You have to do the FIRST STEP only. "Do laundry" becomes "walk to laundry basket." Set a 2-minute timer. Momentum usually carries you through.</p></div>
+    <div class="tip moss"><h4>⏱️ Use Timers for Everything</h4><p contenteditable="false">Set a 10-minute timer for every cleaning task. When it rings, you stop — even mid-task. This eliminates the dread of "I don't know how long this will take." It protects you from hyperfocus rabbit holes that derail your evening.</p></div>
+    <div class="tip gold"><h4>📋 Never Rely on Memory</h4><p contenteditable="false">This schedule exists so your brain doesn't have to hold it. Screenshot it, print it, post it in your kitchen. Use phone alarms with labels: "Start dinner now," "Toddler bath in 5." Externalizing your brain is a coping skill, not a weakness.</p></div>
+    <div class="tip plum"><h4>🌊 When Overwhelm Hits</h4><p contenteditable="false">Drop everything. Drink a glass of water. Stand outside for 60 seconds. Text one person something true: "Today is hard." You are not behind. You are not failing. Come back to just the next block on the schedule.</p></div>
+  </div>
+  <div class="cards cols2">
+    <div class="card"><div class="card-head plum">🛡️ Protecting Yourself</div><div class="card-body"><ul><li><span class="li-icon">💆</span><span contenteditable="false">Ask for help before you're desperate, not after</span></li><li><span class="li-icon">🛒</span><span contenteditable="false">Grocery delivery is worth the fee right now</span></li><li><span class="li-icon">📞</span><span contenteditable="false">Accept every offer of help — all of it</span></li><li><span class="li-icon">🧹</span><span contenteditable="false">Hire a cleaner once a month if budget allows</span></li><li><span class="li-icon">🍕</span><span contenteditable="false">Ordering food is not failing — it's triage</span></li><li><span class="li-icon">😴</span><span contenteditable="false">9 PM bedtime is medicine, not laziness</span></li></ul></div></div>
+    <div class="card"><div class="card-head moss">✅ Sunday Reset</div><div class="card-body"><ul><li><span class="li-icon">📅</span><span contenteditable="false">Review next week — anything unusual?</span></li><li><span class="li-icon">🛒</span><span contenteditable="false">Grocery list finalized and ready</span></li><li><span class="li-icon">🥣</span><span contenteditable="false">Meal prep complete and stored</span></li><li><span class="li-icon">💊</span><span contenteditable="false">Husband's meds stocked + organized</span></li><li><span class="li-icon">🧺</span><span contenteditable="false">All laundry done and put away</span></li><li><span class="li-icon">🌟</span><span contenteditable="false">Name one thing you did well this week</span></li></ul></div><div class="card-note">The last bullet is not optional. Name it.</div></div>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <div style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-style:italic;color:var(--rust-light);margin-bottom:.5rem">You are doing something extraordinary.</div>
+  <strong>Schedule · Calls · Cleaning · Workouts · 12-Week Meals · Sleep Training · Caregiver · Calendar · Reading List · ADHD Tips</strong><br>
+  Consistency beats perfection every single time.<br><br>
+  <span style="color:#3D4654;font-size:.72rem">Household Command Center · 3-Month Caregiver Edition · ADHD-Friendly</span>
+</footer>
+
+<script>
+// ── EDIT MODE ──
+let editOn=false;
+function toggleEdit(){
+  editOn=!editOn;
+  document.body.classList.toggle('edit-mode',editOn);
+  const btn=document.getElementById('editToggle');
+  const banner=document.getElementById('editBanner');
+  btn.textContent=editOn?'✅ Edit Mode: On':'✏️ Edit Mode: Off';
+  btn.classList.toggle('active',editOn);
+  banner.style.display=editOn?'flex':'none';
+  document.querySelectorAll('[contenteditable]').forEach(el=>{el.contentEditable=editOn?'true':'false';});
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('[contenteditable]').forEach((el,i)=>{
+    const saved=localStorage.getItem('edit_'+i);
+    if(saved)el.innerHTML=saved;
+    el.addEventListener('input',()=>localStorage.setItem('edit_'+i,el.innerHTML));
+  });
+});
+
+// ── TABS ──
+function switchTab(g,id,btn){
+  document.querySelectorAll('[id^="'+g+'-"]').forEach(p=>p.classList.remove('on'));
+  btn.closest('.tab-btns').querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('on'));
+  document.getElementById(g+'-'+id).classList.add('on');
+  btn.classList.add('on');
+}
+
+// ── NAV ──
+function navTo(id,btn){
+  document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+window.addEventListener('scroll',()=>{
+  const ids=['schedule','calls','cleaning','workout','meals','sleep','caregiver','calendar','reading','tips'];
+  let cur='';
+  ids.forEach(id=>{const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<160)cur=id;});
+  document.querySelectorAll('.nav-btn').forEach((b,i)=>b.classList.toggle('active',ids[i]===cur));
+});
+
+// ── CALENDAR ──
+let calY,calM,evts=JSON.parse(localStorage.getItem('cal_evts')||'[]'),editEvtId=null;
+const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const catL={'cat-appt':'Doctor','cat-play':'Playdate','cat-event':'Event','cat-other':'Other'};
+
+function initCal(){const n=new Date();calY=n.getFullYear();calM=n.getMonth();renderCal();}
+function changeMonth(d){calM+=d;if(calM>11){calM=0;calY++;}if(calM<0){calM=11;calY--;}renderCal();}
+function renderCal(){
+  document.getElementById('calLabel').textContent=months[calM]+' '+calY;
+  const grid=document.getElementById('calGrid');
+  const dows=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  let h=dows.map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  const first=new Date(calY,calM,1).getDay();
+  const total=new Date(calY,calM+1,0).getDate();
+  const today=new Date();
+  for(let i=0;i<first;i++)h+=`<div class="cal-day empty"></div>`;
+  for(let d=1;d<=total;d++){
+    const ds=calY+'-'+String(calM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const isTd=today.getFullYear()===calY&&today.getMonth()===calM&&today.getDate()===d;
+    const de=evts.filter(e=>e.date===ds);
+    let eh=de.slice(0,2).map(e=>`<div class="cal-event ${e.cat}" onclick="openEditEvt('${e.id}',event)">${e.time?e.time.slice(0,5)+' ':''}${e.title}</div>`).join('');
+    if(de.length>2)eh+=`<div class="cal-more">+${de.length-2} more</div>`;
+    h+=`<div class="cal-day${isTd?' today':''}" onclick="openAddEvt('${ds}')"><div class="cal-date">${d}</div>${eh}</div>`;
+  }
+  grid.innerHTML=h;
+  renderUpcoming();
+}
+function renderUpcoming(){
+  const today=new Date().toISOString().split('T')[0];
+  const up=evts.filter(e=>e.date>=today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,6);
+  const ul=document.getElementById('evtList');
+  if(!up.length){ul.innerHTML='';return;}
+  ul.innerHTML='<h4>Upcoming Events</h4>'+up.map(e=>`
+    <div class="event-item" onclick="openEditEvt('${e.id}',event)">
+      <div class="event-dot ${e.cat}"></div>
+      <div class="event-info">
+        <div class="event-title-text">${e.title}</div>
+        <div class="event-meta">${fmtDate(e.date)}${e.time?' · '+e.time:''} · ${catL[e.cat]||'Other'}${e.notes?' · '+e.notes.substring(0,35):''}</div>
+      </div>
+      <button class="event-del" onclick="quickDel('${e.id}',event)">✕</button>
+    </div>`).join('');
+}
+function fmtDate(s){return new Date(s+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});}
+function openAddEvt(date){
+  editEvtId=null;
+  document.getElementById('evtModalTitle').textContent='Add Event';
+  document.getElementById('evtTitle').value='';
+  document.getElementById('evtDate').value=date;
+  document.getElementById('evtTime').value='';
+  document.getElementById('evtCat').value='cat-appt';
+  document.getElementById('evtNotes').value='';
+  document.getElementById('delEvtBtn').style.display='none';
+  document.getElementById('evtModal').classList.add('open');
+}
+function openEditEvt(id,e){
+  e.stopPropagation();
+  const ev=evts.find(x=>x.id===id);if(!ev)return;
+  editEvtId=id;
+  document.getElementById('evtModalTitle').textContent='Edit Event';
+  document.getElementById('evtTitle').value=ev.title;
+  document.getElementById('evtDate').value=ev.date;
+  document.getElementById('evtTime').value=ev.time||'';
+  document.getElementById('evtCat').value=ev.cat;
+  document.getElementById('evtNotes').value=ev.notes||'';
+  document.getElementById('delEvtBtn').style.display='inline-flex';
+  document.getElementById('evtModal').classList.add('open');
+}
+function saveEvt(){
+  const title=document.getElementById('evtTitle').value.trim();
+  if(!title){alert('Please enter a title.');return;}
+  const ev={id:editEvtId||Date.now().toString(),title,date:document.getElementById('evtDate').value,time:document.getElementById('evtTime').value,cat:document.getElementById('evtCat').value,notes:document.getElementById('evtNotes').value};
+  if(editEvtId){const i=evts.findIndex(x=>x.id===editEvtId);if(i>-1)evts[i]=ev;}else evts.push(ev);
+  localStorage.setItem('cal_evts',JSON.stringify(evts));
+  closeEvt();renderCal();
+}
+function delEvt(){if(!editEvtId)return;evts=evts.filter(e=>e.id!==editEvtId);localStorage.setItem('cal_evts',JSON.stringify(evts));closeEvt();renderCal();}
+function quickDel(id,e){e.stopPropagation();evts=evts.filter(x=>x.id!==id);localStorage.setItem('cal_evts',JSON.stringify(evts));renderCal();}
+function closeEvt(){document.getElementById('evtModal').classList.remove('open');editEvtId=null;}
+document.getElementById('evtModal').addEventListener('click',function(e){if(e.target===this)closeEvt();});
+
+// ── READING LIST ──
+let rItems=JSON.parse(localStorage.getItem('r_items')||'[]'),rFilter='all';
+const sL={'status-want':'Want to','status-current':'Currently','status-done':'Finished ✓'};
+
+function addReading(){
+  const title=document.getElementById('rTitle').value.trim();
+  if(!title)return;
+  rItems.push({id:Date.now().toString(),title,author:document.getElementById('rAuthor').value.trim(),type:document.getElementById('rType').value,status:document.getElementById('rStatus').value});
+  localStorage.setItem('r_items',JSON.stringify(rItems));
+  document.getElementById('rTitle').value='';
+  document.getElementById('rAuthor').value='';
+  renderR();
+}
+function cycleR(id){
+  const order=['status-want','status-current','status-done'];
+  const item=rItems.find(i=>i.id===id);if(!item)return;
+  item.status=order[(order.indexOf(item.status)+1)%3];
+  localStorage.setItem('r_items',JSON.stringify(rItems));renderR();
+}
+function delR(id){rItems=rItems.filter(i=>i.id!==id);localStorage.setItem('r_items',JSON.stringify(rItems));renderR();}
+function filterR(f,btn){rFilter=f;document.querySelectorAll('.rtab').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderR();}
+function renderR(){
+  const filtered=rFilter==='all'?rItems:rItems.filter(i=>i.status===rFilter);
+  const grid=document.getElementById('rGrid');
+  if(!filtered.length){grid.innerHTML=`<div class="reading-empty">Nothing here yet — add something above! 📚</div>`;return;}
+  grid.innerHTML=filtered.map(item=>`
+    <div class="reading-item">
+      <div class="reading-type-icon">${item.type}</div>
+      <div class="reading-info">
+        <div class="reading-title-text">${item.title}</div>
+        ${item.author?`<div class="reading-author">${item.author}</div>`:''}
+        <span class="reading-status ${item.status}">${sL[item.status]}</span>
+      </div>
+      <div class="reading-actions">
+        <button class="reading-cycle" onclick="cycleR('${item.id}')" title="Change status">↻</button>
+        <button class="reading-del" onclick="delR('${item.id}')" title="Remove">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+initCal();
+renderR();
+</script>
+</body>
+</html>
